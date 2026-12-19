@@ -637,6 +637,112 @@ function zeichneFernerVulkan() {
   for (const [x, y, r] of [[0, -240, 30], [-20, -275, 38], [15, -315, 46], [-10, -360, 52]]) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); }
 }
 
+// Zombie (Füße unten Mitte bei 0,0), grün, zerrissene Kleider, Arme nach vorn (schaut nach links)
+function zeichneZombie(wackeln, lebt) {
+  const haut = "#8fbf6a", hautDunkel = "#5e8a45", hemd = "#4a6fa5", hose = "#5a4a3a";
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  // Beine
+  ctx.strokeStyle = hose; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.moveTo(-5, -24); ctx.lineTo(-7 + wackeln * 1.5, -3); ctx.moveTo(5, -24); ctx.lineTo(7 - wackeln * 1.5, -3); ctx.stroke();
+  ctx.fillStyle = "#2f2a26";
+  ctx.beginPath(); ctx.ellipse(-9 + wackeln * 1.5, -2, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(5 - wackeln * 1.5, -2, 6, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+  // hinterer Arm
+  ctx.strokeStyle = hautDunkel; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(6, -44); ctx.lineTo(-18, -42 + wackeln); ctx.stroke();
+  // Körper: zerrissenes Hemd
+  ctx.fillStyle = verlauf(-48, -22, [mischen(hemd, 0.2), hemd]);
+  ctx.beginPath(); ctx.moveTo(-10, -48); ctx.lineTo(10, -48); ctx.lineTo(11, -26); ctx.lineTo(6, -22); ctx.lineTo(2, -27); ctx.lineTo(-3, -21); ctx.lineTo(-7, -26); ctx.lineTo(-11, -23); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = haut;   // Loch im Hemd
+  ctx.beginPath(); ctx.ellipse(4, -36, 3, 4, 0.3, 0, Math.PI * 2); ctx.fill();
+  // Kopf
+  ctx.fillStyle = verlauf(-66, -46, [mischen(haut, 0.2), haut]);
+  ctx.beginPath(); ctx.roundRect(-12, -66, 22, 20, 7); ctx.fill();
+  ctx.fillStyle = "#3a3a2a";   // Haare
+  ctx.beginPath(); ctx.moveTo(-12, -60); ctx.lineTo(-8, -68); ctx.lineTo(-3, -63); ctx.lineTo(2, -69); ctx.lineTo(6, -63); ctx.lineTo(10, -66); ctx.lineTo(10, -60); ctx.closePath(); ctx.fill();
+  // Augen
+  if (lebt) {
+    ctx.fillStyle = "#fff8c0";
+    ctx.beginPath(); ctx.arc(-7, -56, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(2, -56, 3.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = "#c0392b";
+    ctx.beginPath(); ctx.arc(-8, -56, 1.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(1, -56, 1.6, 0, Math.PI * 2); ctx.fill();
+  } else {
+    ctx.strokeStyle = "#222"; ctx.lineWidth = 1.8;
+    for (const ax of [-7, 2]) { ctx.beginPath(); ctx.moveTo(ax - 2.5, -58.5); ctx.lineTo(ax + 2.5, -53.5); ctx.moveTo(ax + 2.5, -58.5); ctx.lineTo(ax - 2.5, -53.5); ctx.stroke(); }
+  }
+  // Mund mit Naht
+  ctx.strokeStyle = "#2a3a1a"; ctx.lineWidth = 1.6;
+  ctx.beginPath(); ctx.moveTo(-9, -50); ctx.lineTo(2, -50); ctx.stroke();
+  for (const nx of [-7, -4, -1]) { ctx.beginPath(); ctx.moveTo(nx, -52); ctx.lineTo(nx, -48); ctx.stroke(); }
+  // vorderer Arm
+  ctx.strokeStyle = haut; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(-4, -44); ctx.lineTo(-22, -45 - wackeln); ctx.stroke();
+}
+
+// Fleischfressende Blume am Boden (links unten bei 0,0): Blätter, Stiel, großer Kopf mit Zähnen
+function zeichneFressblume(zu) {
+  // Blätter
+  ctx.fillStyle = "#2f8f3a";
+  ctx.beginPath(); ctx.ellipse(12, -6, 13, 5, -0.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(38, -6, 13, 5, 0.4, 0, Math.PI * 2); ctx.fill();
+  // Stiel
+  ctx.strokeStyle = "#3aa047"; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(25, 0); ctx.quadraticCurveTo(20, -14, 25, -24); ctx.stroke();
+  // Kopf: lila mit weißen Punkten, Maul nach oben (wer drauftritt, wird gefressen)
+  const off = zu ? 3 : 12;
+  ctx.fillStyle = verlauf(-48, -20, ["#c07ae0", "#7d3c98"]);
+  ctx.beginPath(); ctx.ellipse(25, -26 - off / 2, 20, 9, -0.15, Math.PI, 0); ctx.fill();   // Oberkiefer
+  ctx.beginPath(); ctx.ellipse(25, -26 + off / 2, 20, 9, 0.15, 0, Math.PI); ctx.fill();     // Unterkiefer
+  ctx.fillStyle = "#3a0a2a";
+  ctx.beginPath(); ctx.ellipse(25, -26, 17, off / 2 + 0.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#fff";
+  for (let i = 0; i < 6; i++) {
+    const x = 11 + i * 5.5;
+    ctx.beginPath(); ctx.moveTo(x - 2, -26 - off / 2); ctx.lineTo(x, -26 - off / 2 + 5); ctx.lineTo(x + 2, -26 - off / 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x + 1, -26 + off / 2); ctx.lineTo(x + 3, -26 + off / 2 - 5); ctx.lineTo(x + 5, -26 + off / 2); ctx.fill();
+  }
+  ctx.fillStyle = "rgba(255,255,255,0.7)";
+  for (const [x, y] of [[16, -34], [26, -37], [34, -33], [20, -18], [31, -17]]) {
+    const yy = y < -26 ? y - off / 2 : y + off / 2;
+    ctx.beginPath(); ctx.arc(x, yy, 1.6, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+// Lava-Loch im Vulkan unter der Brücke (links oben bei 0,0 = Bodenkante)
+function zeichneLavaLoch(b) {
+  ctx.fillStyle = verlauf(0, 200, ["#3a2420", "#1a0d0a"]);
+  ctx.fillRect(0, -2, b, 240);
+  // Lava unten
+  ctx.fillStyle = verlauf(70, 240, ["#ffb000", "#ff5a00", "#b01e00"]);
+  ctx.beginPath(); ctx.moveTo(0, 90);
+  for (let x = 0; x <= b; x += 20) ctx.lineTo(x, 84 + Math.sin(x * 0.07) * 6);
+  ctx.lineTo(b, 240); ctx.lineTo(0, 240); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "rgba(255,240,150,0.7)";
+  for (let x = 30; x < b; x += 85) { ctx.beginPath(); ctx.ellipse(x, 100 + (x % 3) * 8, 10, 3, 0, 0, Math.PI * 2); ctx.fill(); }
+  // Felswände links und rechts
+  ctx.fillStyle = "#4a3630";
+  ctx.beginPath(); ctx.moveTo(0, -2); ctx.lineTo(14, 20); ctx.lineTo(8, 240); ctx.lineTo(0, 240); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(b, -2); ctx.lineTo(b - 14, 20); ctx.lineTo(b - 8, 240); ctx.lineTo(b, 240); ctx.fill();
+  // Glut von unten
+  const g = ctx.createLinearGradient(0, 0, 0, 90);
+  g.addColorStop(0, "rgba(255,90,0,0)"); g.addColorStop(1, "rgba(255,90,0,0.35)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, b, 90);
+}
+// Ein Brett der Brücke (links oben bei 0,0), mit Seil
+function zeichneBrett(b) {
+  ctx.fillStyle = verlauf(0, 14, ["#b07a44", "#7a4f26"]);
+  ctx.beginPath(); ctx.roundRect(1, 0, b - 2, 14, 3); ctx.fill();
+  ctx.strokeStyle = "#5a3a1a"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(4, 7); ctx.lineTo(b - 4, 7); ctx.stroke();
+  ctx.fillStyle = "#3a2a1a";
+  for (const x of [6, b - 6]) { ctx.beginPath(); ctx.arc(x, 4, 1.5, 0, Math.PI * 2); ctx.fill(); }
+  // Seil
+  ctx.strokeStyle = "#d8c08a"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(0, 2); ctx.lineTo(b, 2); ctx.stroke();
+}
+
 // Feuerkugel (die Aufgabe steht als Text darüber)
 function zeichneKugel() {
   // Feuerschweif
@@ -1385,6 +1491,27 @@ function drachenBilderMalen(szene) {
   textur(szene, "klotz", 100, 76, 50, 40, zeichneKlotz);
 }
 
+// Bilder fürs Zombie-Level – erst malen, wenn man dort ankommt
+let zombieBilderDa = false;
+function zombieBilderMalen(szene) {
+  drachenBilderMalen(szene);   // Vulkan-Glut und Klotz kommen von dort
+  if (zombieBilderDa) return;
+  zombieBilderDa = true;
+  for (let i = 0; i < MONSTER_BILDER; i++) {
+    textur(szene, "zombie" + i, 56, 78, 28, 72, () => zeichneZombie(Math.sin((i / MONSTER_BILDER) * Math.PI * 2) * 3, true));
+  }
+  textur(szene, "zombieUm", 56, 78, 28, 72, () => zeichneZombie(0, false));
+  textur(szene, "fressblume", 56, 56, 3, 52, () => zeichneFressblume(false));
+  textur(szene, "fressblumeZu", 56, 56, 3, 52, () => zeichneFressblume(true));
+  textur(szene, "steinklotz", 58, 58, 4, 54, () => { ctx.translate(25, -25); ctx.scale(0.55, 0.76); zeichneKlotz(); });
+  for (let i = 0; i < 4; i++) {
+    textur(szene, "riese" + i, 330, 250, 145, 180, () => { ctx.scale(2.5, 2.5); zeichneDrache(Math.sin((i / 4) * Math.PI * 2)); }, 1.5);
+  }
+  const B = EINSTELLUNGEN.bruecke;
+  textur(szene, "lavaLoch", B.bretter * B.breit + 20, 250, 10, 6, () => zeichneLavaLoch(B.bretter * B.breit), 1.5);
+  textur(szene, "brett", B.breit, 16, 0, 0, () => zeichneBrett(B.breit));
+}
+
 // Himmel, Berge, Hügel, Gras und Erde gibt es nur für das Level, das gerade dran ist.
 // Die vom vorigen Level werden weggeworfen (sonst wird es auf dem Tablet zu viel Speicher).
 const LEVEL_TEILE = ["himmel", "berge", "huegel", "gras", "erde"];
@@ -1490,6 +1617,7 @@ function szeneBauen(szene) {
   G.flammen = [bild(szene, "flamme").setDepth(29.3), bild(szene, "flamme").setDepth(29.3)];
   G.schwert = bild(szene, "schwert").setDepth(31);
   G.faust = bild(szene, "faust").setDepth(31.5).setVisible(false);
+  G.tier = bild(szene, "loewe0").setDepth(30).setFlipX(true).setVisible(false);   // Löwe (Level 10, wenn man ihn sich aussucht)
   G.schwung = szene.add.graphics().setDepth(32);
 
   // Funken und Staub
@@ -1536,6 +1664,18 @@ function levelAufbauen(szene, LV, L) {
     // Die Burg: du läufst aus ihrem Tor heraus
     G.burg = neu(bild(szene, "burg", -235, BODEN).setDepth(8));
   } else G.burg = null;
+  if (L.zombieLevel) {
+    zombieBilderMalen(szene);
+    if (!G.fernerVulkan) G.fernerVulkan = bild(szene, "fernerVulkan").setScrollFactor(0, 1).setDepth(0.6);
+  }
+  G.riese = null; G.bretter = [];
+  if (LV.lava) {
+    const lava = LV.lava;
+    // unten das Lava-Loch, darüber die Bretter
+    lava._bild = neu(bild(szene, "lavaLoch", lava.x, BODEN - 4).setDepth(7.5));
+    for (const b of lava.bretter) G.bretter.push({ b, o: neu(bild(szene, "brett", b.x, BODEN - 3).setDepth(7.7)) });
+  }
+  if (LV.riese) G.riese = neu(bild(szene, "riese0", LV.riese.x + 30, BODEN - 100).setDepth(26));
   G.vulkan = [];
   if (LV.vulkan) {
     const v = LV.vulkan;
@@ -1562,11 +1702,13 @@ function levelAufbauen(szene, LV, L) {
       : k.blume !== undefined ? bild(szene, "blume" + k.blume, k.x, BODEN).setDepth(20)
       : k.rohr ? bild(szene, "rohr", k.x, BODEN).setDepth(20)
       : k.statue ? bild(szene, "statue", k.x, BODEN).setDepth(20)
+      : k.fressblume ? bild(szene, "fressblume", k.x, BODEN).setDepth(20)
+      : k.steinklotz ? bild(szene, "steinklotz", k.x, BODEN).setDepth(20)
       : bild(szene, "kiste", k.x, BODEN).setDepth(20));
     k._schatten = neu(bild(szene, "schatten", k.x + k.b / 2, BODEN + 1).setDepth(19).setScale((1.1 * k.b) / 44 / TS, 1 / TS));
   }
   for (const m of LV.monster) {
-    m._bild = neu(bild(szene, m.loewe ? "loewe0" : "monster0", m.x, m.flug ? m.y : BODEN).setDepth(21));
+    m._bild = neu(bild(szene, m.loewe ? "loewe0" : m.zombie ? "zombie0" : "monster0", m.x, m.flug ? m.y : BODEN).setDepth(21));
     m._schatten = neu(bild(szene, "schatten", m.x, BODEN + 1).setDepth(19));
     if (m.flug) m._fluegel = [neu(bild(szene, "fluegel").setDepth(20.9)), neu(bild(szene, "fluegel").setDepth(20.9).setFlipX(true).setOrigin(1 - ANKER.fluegel.x, ANKER.fluegel.y))];
   }
@@ -1666,7 +1808,7 @@ function malen(szene) {
     b.setPosition(bx, by).setRotation(Math.sin(t * 2 + i) * 1.2).setScale((1 + (i % 3) * 0.25) / ANKER.blatt.ts);
   });
 
-  if (G.fernerVulkan) G.fernerVulkan.setVisible(!!spiel && !!L.drachenLevel).setPosition(W * 0.72, BODEN - 40);
+  if (G.fernerVulkan) G.fernerVulkan.setVisible(!!spiel && !!(L.drachenLevel || L.zombieLevel)).setPosition(W * 0.72, BODEN - 40);
   const nichtsZeigen = !spiel;
   G.hud.forEach((o) => o.setVisible(!nichtsZeigen));
   G.junge.setVisible(!nichtsZeigen);
@@ -1691,6 +1833,10 @@ function malen(szene) {
   for (const k of LV.kisten) {
     const v = sichtbar(k.x);
     k._bild.setVisible(v); k._schatten.setVisible(v);
+    if (v && k.fressblume) {
+      const key = Math.sin(t * 5 + k.x) > 0.3 ? "fressblumeZu" : "fressblume";   // schnappt immer wieder zu
+      if (k._bild.texture.key !== key) k._bild.setTexture(key);
+    }
   }
   // Monster
   const lauf = Math.floor((((spiel.x / 12) % (Math.PI * 2)) / (Math.PI * 2)) * MONSTER_BILDER);
@@ -1710,10 +1856,10 @@ function malen(szene) {
     }
     if (m.reingefallen) m._bild.y = BODEN + m.umfallen * m.umfallen * 500; // fällt in den Abgrund
     if (m.lebt) {
-      m._bild.setTexture((m.loewe ? "loewe" : "monster") + (m.loewe ? (lauf * 2) % MONSTER_BILDER : lauf)); // Löwen rennen schneller
+      m._bild.setTexture((m.loewe ? "loewe" : m.zombie ? "zombie" : "monster") + (m.loewe ? (lauf * 2) % MONSTER_BILDER : lauf)); // Löwen rennen schneller
     } else {
       // umfallen: nach hinten kippen und verschwinden
-      m._bild.setTexture(m.loewe ? "loeweUm" : "monsterUm");
+      m._bild.setTexture(m.loewe ? "loeweUm" : m.zombie ? "zombieUm" : "monsterUm");
       m._bild.setAlpha(Math.max(0, 1 - m.umfallen / 1.2));
       m._bild.setRotation(Math.min(1, m.umfallen * 3) * Math.PI / 2);
     }
@@ -1755,6 +1901,27 @@ function malen(szene) {
     else if (!f.fertig) f._bild.setScale((1 + Math.sin(t * 5) * 0.04) / ANKER.frage.ts);
   }
   for (const g of LV.abgruende) g._bild.setVisible(sichtbar(g.x) || sichtbar(g.x + g.b));
+  // Brücke über den Vulkan: Bretter wackeln, fallen runter und kommen wieder
+  for (const { b, o } of G.bretter) {
+    const z = brettZustand(b, LV.zeit);
+    const v = sichtbar(b.x) && (z.da || z.weg < 0.7);
+    o.setVisible(v);
+    if (!v) continue;
+    if (z.da) o.setPosition(b.x + (z.wackelt ? Math.sin(t * 60 + b.x) * 2 : 0), BODEN - 3).setAlpha(1).setRotation(0);
+    else o.setPosition(b.x, BODEN - 3 + z.weg * z.weg * 500).setAlpha(1 - z.weg / 0.7).setRotation(z.weg * 0.8);
+  }
+  if (LV.lava) LV.lava._bild.setVisible(sichtbar(LV.lava.x) || sichtbar(LV.lava.x + LV.lava.b) || (LV.lava.x < kamera && LV.lava.x + LV.lava.b > kamera + W));
+  // Riesendrache: schwebt vor dir und fliegt weg, wenn er dich durchlässt
+  const R = LV.riese;
+  if (R && G.riese) {
+    const f = R.zustand === "fliegt" ? R.fliegt : 0;
+    const v = sichtbar(R.x) && f < 3;
+    G.riese.setVisible(v);
+    if (v) {
+      const phase = Math.floor(((t * 3) % 1) * 4);
+      G.riese.setTexture("riese" + phase).setPosition(R.x + 30 + f * 260, BODEN - 100 + Math.sin(t * 2) * 8 - f * f * 90).setAlpha(Math.max(0, 1 - f / 3));
+    }
+  }
   // Sonne oben rechts am Himmel, die Strahlen drehen sich langsam
   G.sonne.setVisible(!!L.sonne);
   if (L.sonne) G.sonne.setPosition(W - 150, 95).setRotation(t * 0.15);
@@ -1801,7 +1968,13 @@ function malen(szene) {
   const drehen = (b) => dreh
     ? b.setOrigin(0.5, 0.5).setPosition(jx, spiel.y - 38).setRotation(dreh)
     : b.setOrigin(ANKER.jungeLuft.x, ANKER.jungeLuft.y).setPosition(jx, spiel.y).setRotation(0);
-  drehen(G.junge.setVisible(!blinkt));
+  const tier = spiel.kraft === "tier";
+  drehen(G.junge.setVisible(!blinkt && !tier));
+  G.tier.setVisible(tier && !blinkt);
+  if (tier) {
+    const tp = Math.floor((((spiel.x / 10) % (Math.PI * 2)) / (Math.PI * 2)) * MONSTER_BILDER) % MONSTER_BILDER;
+    G.tier.setTexture(spiel.amBoden ? "loewe" + tp : "loewe0").setPosition(jx, spiel.y);
+  }
   if (spiel.schwert && !jungeSDa) jungeSMalen(szene);      // Schwert-Bilder erst jetzt malen
   const jungeBild = spiel.schwert ? "jungeS" : "junge";   // mit Schwert: Arm hält still
   if (!spiel.amBoden) G.junge.setTexture(jungeBild + "Luft");
@@ -1815,7 +1988,7 @@ function malen(szene) {
   if (spiel.amBoden && !warAmBoden && !spiel.pause) G.staub.explode(7, jx, jBoden);
   warAmBoden = spiel.amBoden;
 
-  if (L.fliegen && !blinkt) {
+  if ((L.fliegen || spiel.kraft === "fliegen") && !blinkt) {
     // Raketen-Rucksack, Flammen wenn man drückt (oder klein beim Schweben)
     G.rakete.setVisible(true).setPosition(jx, spiel.y);
     const an = spiel.halten;
@@ -1825,10 +1998,10 @@ function malen(szene) {
         .setScale(0.8 / TS, ((an ? 1.1 : 0.35) * flackern) / TS);
     });
   }
-  if (spiel.ruestung && !blinkt) {
+  if (spiel.ruestung && !blinkt && !tier) {
     drehen(G.ruestung.setVisible(true).setTint(figur().dunkleRuestung ? 0x3a3a44 : 0xffffff));
   }
-  if (spiel.schwert && !blinkt && !dreh) {
+  if (spiel.schwert && !blinkt && !dreh && !tier) {
     // zwei Schwerter über Kreuz auf dem Rücken
     G.rueckenSchwerter[0].setVisible(true).setPosition(jx - 12, spiel.y - 74).setRotation(Math.PI - 0.6);
     G.rueckenSchwerter[1].setVisible(true).setPosition(jx - 2, spiel.y - 77).setRotation(Math.PI - 0.15);
@@ -1908,7 +2081,10 @@ function malen(szene) {
     G.balken.fillRoundedRect(balkenX + 4, 24, Math.max(8, balkenB * anteil - 8), 5, 2.5);
   }
   const levelText = `Level ${spiel.levelNr + 1}: ${L.name}`;
-  const obenText = bossKampf ? `Endboss: noch ${boss.leben} Schläge` : levelText;
+  const riese = spiel.level.riese;
+  const drachenText = riese && riese.zustand !== "fliegt"
+    ? ` · 🐉 ${spiel.level.drachen.filter((d) => d.besiegt).length}/${spiel.level.drachen.length}` : "";
+  const obenText = bossKampf ? `Endboss: noch ${boss.leben} Schläge` : levelText + drachenText;
   if (G.letzterLevelText !== obenText) {
     G.letzterLevelText = obenText;
     G.levelText.setText(obenText);

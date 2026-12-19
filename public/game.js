@@ -56,6 +56,11 @@ const EINSTELLUNGEN = {
   endbossWurfTakt: 3.2,   // alle so viele Sekunden wirft der Endboss einen Klotz
   endbossMuenzen: 200,    // Münzen, wenn du den Endboss besiegst
   vulkanHoehe: 150,       // so hoch ist der Vulkan
+  // Level 10 (Zombies)
+  zombieMuenzen: 20,      // Münzen, wenn du einen Zombie besiegst
+  steinklotzMuenzen: 2,   // Münzen weg, wenn du gegen einen Steinklotz läufst (auch mit Rüstung!)
+  bruecke: { bretter: 15, breit: 60, da: 2.4, weg: 1.0 }, // Brücke über den Vulkan: Bretter sind 2,4 s da und 1 s weg
+  hochSprung: 1.15,       // so viel höher springst du, wenn du dir "Hoch springen" aussuchst
   // Die Level: Jedes ist schneller und hat mehr Monster.
   // tempo = wie schnell du läufst, monsterTempo = wie schnell die Monster laufen,
   // monster = wie viele Monster (0 = keine, 1 = viele, 2 = ganz viele)
@@ -69,6 +74,9 @@ const EINSTELLUNGEN = {
   // grosseBlumen: true = riesige Blumen statt Kisten (drüberspringen!)
   // herbst: true = Herbstbäume im Hintergrund, Büsche und Rohre mit fleischfressender Pflanze
   // drachenLevel: true = Burg am Anfang, Drachenstatuen zum Drüberspringen, am Ende ein Vulkan mit dem Endboss
+  // zombieLevel: true = Zombies, Steinklötze, fleischfressende Blumen (drauftreten = Level von vorn),
+  //   ein Riesendrache (vorbei nur, wenn alle Drachen besiegt sind, sonst große Rechenaufgabe),
+  //   eine Brücke über den Vulkan, die immer wieder kaputtgeht, und am Ende darfst du dir etwas aussuchen
   // drachen = wie viele Drachen im Level kommen
   // berge, huegel = Farben der Berge und Hügel im Hintergrund
   level: [
@@ -100,6 +108,9 @@ const EINSTELLUNGEN = {
     { name: "Drachen", tempo: 300, monsterTempo: 60, monster: 0.7, drachen: 15, drachenLevel: true,
       himmel: "#7a5a78", boden: "#7d6e66", erde: "#4a3a34", wolken: "rgba(90,70,80,0.7)",
       berge: "#4b3550", huegel: "#6e4a46" },
+    { name: "Zombies", tempo: 300, monsterTempo: 70, monster: 1.3, drachen: 8, zombieLevel: true, schwertLiegt: true,
+      himmel: "#6f8a7a", boden: "#4f9a3a", erde: "#4a3a2a", wolken: "rgba(200,210,200,0.75)",
+      berge: "#3f5446", huegel: "#5a7a4c" },
   ],
   farben: {
     // Spielfigur
@@ -155,8 +166,11 @@ function levelBauen(L) {
   const pflanzen = [];
   // Drachen-Level: am Ende ein Vulkan. Man läuft ihn hoch, oben wartet der Endboss.
   const vulkan = L.drachenLevel ? { fuss: laenge - 2400, hang: 800, hoehe: EINSTELLUNGEN.vulkanHoehe } : null;
-  const ende = vulkan ? vulkan.fuss - 300 : laenge - 400;   // bis hier stehen Kisten, Monster usw.
-  if (vulkan) fragen.forEach((f, i) => { f.x = ((vulkan.fuss - 600) * (i + 1)) / (fragen.length + 1); });
+  // Zombie-Level: hinten der Riesendrache, dann die Brücke über den Vulkan, dann die Belohnung
+  const hauptEnde = L.zombieLevel ? laenge - 3600 : null;
+  const strecke = vulkan ? vulkan.fuss : hauptEnde || laenge;   // bis hier ist das normale Level
+  const ende = strecke - (vulkan || hauptEnde ? 300 : 400);       // bis hier stehen Kisten, Monster usw.
+  if (strecke !== laenge) fragen.forEach((f, i) => { f.x = ((strecke - 600) * (i + 1)) / (fragen.length + 1); });
 
   let x = 700;
   let n = 0;
@@ -217,6 +231,8 @@ function levelBauen(L) {
         else if (L.dschungel) kisten.push({ x, b: 40, h: 50, rand: 8, palme: true }); // kleine Palme
         else if (L.grosseBlumen) kisten.push({ x, b: 57, h: 90, rand: 10, blume: (n / 2) % 4 }); // große Blume
         else if (L.drachenLevel) kisten.push({ x, b: 50, h: 70, rand: 9, statue: true }); // Drachenstatue
+        else if (L.zombieLevel && (n / 2) % 2 === 1) kisten.push({ x, b: 50, h: 44, rand: 8, fressblume: true }); // fleischfressende Blume
+        else if (L.zombieLevel) kisten.push({ x, b: 50, h: 50, rand: 3, steinklotz: true }); // Steinklotz
         else kisten.push({ x, b: 44, h: 44 });
         // ab "monster" über 1: manchmal noch ein Monster hinter der Kiste
         if (zufallFest(n + 100) < L.monster - 1) monster.push({ x: x + 230, b: 40, h: 38, lebt: true, umfallen: 0 });
@@ -236,11 +252,13 @@ function levelBauen(L) {
   }
   // Im Dschungel sind alle Monster Löwen (größer und schneller)
   if (L.dschungel) for (const m of monster) Object.assign(m, { loewe: true, b: 56, h: 46 });
+  // Im Zombie-Level sind alle Monster Zombies
+  if (L.zombieLevel) for (const m of monster) Object.assign(m, { zombie: true, b: 40, h: 60 });
   // Drachen kommen zwischen den ?-Blöcken
   const drachen = [];
   // gleichmäßig verteilt; wenn ein Drache kurz vor einem ?-Block käme, kommt er erst danach
   const D = L.drachen || 0;
-  const drachenStrecke = vulkan ? vulkan.fuss - 900 : laenge;  // am Vulkan kommen keine Drachen mehr
+  const drachenStrecke = strecke !== laenge ? strecke - 900 : laenge;  // am Vulkan/Riesendrachen kommen keine Drachen mehr
   for (let i = 0; i < D; i++) {
     let start = (drachenStrecke * (i + 1)) / (D + 1);
     for (const f of fragen) if (start > f.x - 1400 && start < f.x + 200) start = f.x + 250;
@@ -250,7 +268,7 @@ function levelBauen(L) {
   let schwertFund = null;
   // (Im Drachen-Level liegt eins vor dem Vulkan – aber nur für den, der noch keins hat.)
   if (L.schwertLiegt || vulkan) {
-    let sx = vulkan ? vulkan.fuss - 200 : laenge * 0.3;
+    let sx = vulkan ? vulkan.fuss - 200 : L.zombieLevel ? 1500 : laenge * 0.3;
     if (nahAnFrage(sx)) sx += 320;
     const frei = (o) => Math.abs((o.x + (o.b || 0) / 2) - sx) > 160;
     kisten.splice(0, kisten.length, ...kisten.filter(frei));
@@ -265,9 +283,47 @@ function levelBauen(L) {
     for (let mx = vulkan.fuss + 60; mx < vulkan.fuss + vulkan.hang; mx += 70) muenzen.push({ x: mx, y: bodenBei(LV, mx) - 40, weg: false });
     boss = { x: vulkan.fuss + vulkan.hang + 900, halb: 70, leben: EINSTELLUNGEN.endbossSchlaege,
       wurfZeit: 2, wirft: 0, getroffen: 0, klotz: null, besiegt: false, fall: 0 };
-    ziel = boss.x + 600;
+    ziel = boss.x + 1800;
+    // nach dem Endboss geht es noch ein Stück weiter: Münzbögen oben auf dem Vulkan
+    const oben = BODEN - vulkan.hoehe;
+    for (let mx = boss.x + 400; mx < ziel - 250; mx += 320) {
+      for (let k = -2; k <= 2; k++) muenzen.push({ x: mx + k * 32, y: oben - 70 - (2 - Math.abs(k)) * 22, weg: false });
+    }
   }
-  return { laenge, kisten, muenzen, monster, fragen, drachen, gewitter, abgruende, pflanzen, schwertFund, vulkan, boss, ziel };
+  // Zombie-Level: Riesendrache, Brücke über den Vulkan, Belohnung, dann das Ziel
+  let riese = null, lava = null, wahlX = null;
+  if (hauptEnde) {
+    riese = { x: hauptEnde, zustand: "wartet", fliegt: 0 };
+    const B = EINSTELLUNGEN.bruecke;
+    lava = { x: hauptEnde + 500, b: B.bretter * B.breit, bretter: [] };
+    for (let i = 0; i < B.bretter; i++) lava.bretter.push({ x: lava.x + i * B.breit, phase: (i * 0.45) % (B.da + B.weg) });
+    // Münzbogen über der Brücke
+    for (let mx = lava.x + 40; mx < lava.x + lava.b; mx += 90) muenzen.push({ x: mx, y: BODEN - 90, weg: false });
+    wahlX = lava.x + lava.b + 150;
+    // Belohnungs-Strecke: Münzen ganz oben (mit deiner neuen Kraft kommst du hin) und ein paar Zombies
+    for (let mx = wahlX + 350, i = 0; mx < wahlX + 2400; mx += 260, i++) {
+      const hoch = [BODEN - 40, BODEN - 160, BODEN - 260, BODEN - 200][i % 4];
+      for (let k = 0; k < 4; k++) muenzen.push({ x: mx + k * 34, y: hoch - Math.sin(k) * 8, weg: false });
+      if (i % 3 === 2) monster.push({ x: mx + 130, b: 40, h: 60, lebt: true, umfallen: 0, zombie: true });
+    }
+    ziel = wahlX + 2600;
+  }
+  return { laenge, kisten, muenzen, monster, fragen, drachen, gewitter, abgruende, pflanzen, schwertFund, vulkan, boss,
+    riese, lava, wahlX, zeit: 0, ziel };
+}
+
+// Ist das Brett an dieser Stelle gerade da? (Die Brücke über den Vulkan geht immer wieder kaputt)
+function brettZustand(b, zeit) {
+  const B = EINSTELLUNGEN.bruecke;
+  const t = (zeit + b.phase) % (B.da + B.weg);
+  return { da: t < B.da, wackelt: t > B.da - 0.6 && t < B.da, weg: t - B.da };
+}
+function brueckeTraegt(LV, x) {
+  const lava = LV.lava;
+  if (!lava || x < lava.x + 8 || x > lava.x + lava.b - 8) return true;   // gar nicht über dem Vulkan
+  const B = EINSTELLUNGEN.bruecke;
+  // steht man auf einem Brett, das da ist? (etwas Spielraum an den Kanten)
+  return lava.bretter.some((b) => x > b.x - 10 && x < b.x + B.breit + 10 && brettZustand(b, LV.zeit).da);
 }
 
 // Wo der Boden ist (überall gleich hoch, nur am Vulkan geht es bergauf)
@@ -331,9 +387,9 @@ function neuesSpiel(levelNr = 0, muenzen = 0, schwert = false, ruestung = false)
 // ---------- Steuerung ----------
 function springen() {
   if (!spiel || spiel.pause || spiel.angehalten || spiel.fertig) return;
-  if (spiel.L.fliegen) { spiel.halten = true; return; } // Rakete an
+  if (fliegtGerade(spiel)) { spiel.halten = true; return; } // Rakete an
   if (spiel.amBoden) {
-    spiel.vy = -EINSTELLUNGEN.sprungKraft * (figur().sprung || 1);
+    spiel.vy = -EINSTELLUNGEN.sprungKraft * (figur().sprung || 1) * (spiel.kraft === "springen" ? EINSTELLUNGEN.hochSprung : 1);
     spiel.amBoden = false;
     spiel.halten = true;
     spiel.haltZeit = 0;
@@ -344,6 +400,10 @@ function springen() {
     spiel.saltoZeit = EINSTELLUNGEN.saltoZeit;
     spiel.haltZeit = EINSTELLUNGEN.haltenZeit; // Halten hilft beim Salto nicht mehr
   }
+}
+// Fliegen mit dem Raketen-Rucksack: im Luft-Level oder wenn man es sich am Ende von Level 10 aussucht
+function fliegtGerade(s) {
+  return s.L.fliegen || s.kraft === "fliegen";
 }
 // Solange man gedrückt hält, zieht die Schwerkraft schwächer und der Junge fliegt höher.
 // So gilt: kurz drücken = kleiner Sprung, lange drücken = großer Sprung.
@@ -399,6 +459,7 @@ document.getElementById("weiter").addEventListener("click", pauseUmschalten);
 document.getElementById("abbrechen").addEventListener("click", () => {
   pauseSchicht.classList.add("versteckt");
   aufgabeSchicht.classList.add("versteckt");
+  document.getElementById("kraftWahl").classList.add("versteckt");
   startSchicht.classList.remove("versteckt");
   spiel = null;
 });
@@ -521,6 +582,13 @@ document.getElementById("vollbild").addEventListener("click", async () => {
 function zufall(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
 }
+// Große Rechenaufgabe (Riesendrache): drei Zahlen
+function aufgabeGross() {
+  let text, loesung;
+  if (klasse === 3) { const a = zufall(10, 40), b = zufall(10, 40), c = zufall(5, 20); text = `${a} + ${b} + ${c}`; loesung = a + b + c; }
+  else { const a = zufall(3, 9), b = zufall(3, 9), c = zufall(10, 50); text = `${a} · ${b} + ${c}`; loesung = a * b + c; }
+  return mitAntworten(text, loesung);
+}
 function aufgabeMachen() {
   let text, loesung;
   const art = zufall(0, klasse === 3 ? 2 : 3);
@@ -534,6 +602,9 @@ function aufgabeMachen() {
     else if (art === 2) { const a = zufall(11, 25), b = zufall(2, 6); text = `${a} · ${b}`; loesung = a * b; }
     else { const b = zufall(2, 9), l = zufall(2, 10); text = `${b * l} : ${b}`; loesung = l; }
   }
+  return mitAntworten(text, loesung);
+}
+function mitAntworten(text, loesung) {
   const antworten = new Set([loesung]);
   const schritte = [1, 2, 10, -1, -2, -10, 5, -5];
   while (antworten.size < 3) {
@@ -544,16 +615,20 @@ function aufgabeMachen() {
 }
 
 // drache = true: Aufgabe kommt vom Drachen (falsch = Münzen weg, richtig = nichts passiert)
-function aufgabeZeigen(drache = false, a = aufgabeMachen(), trefferWeg = 0, monster = false) {
+// monster kann auch "riese" (Riesendrache) oder "lava" (in den Vulkan gefallen) sein.
+// fertig(richtig) wird aufgerufen, sobald man geantwortet hat.
+function aufgabeZeigen(drache = false, a = aufgabeMachen(), trefferWeg = 0, monster = false, fertig = null) {
   const dieses = spiel;
   dieses.pause = true;
   // monster: "monster" oder "loewe" (Aufgabe nach dem Berühren), sonst false
-  const loewe = monster === "loewe", klotz = monster === "klotz";
-  document.getElementById("frage").textContent = (drache ? "🐉 " : loewe ? "🦁 " : klotz ? "🪨 " : monster ? "👾 " : "") + `${a.text} = ?`;
+  const loewe = monster === "loewe", klotz = monster === "klotz", riese = monster === "riese", lava = monster === "lava";
+  document.getElementById("frage").textContent = (drache || riese ? "🐉 " : loewe ? "🦁 " : klotz ? "🪨 " : lava ? "🌋 " : monster ? "👾 " : "") + `${a.text} = ?`;
   const meldung = document.getElementById("meldung");
   const wer = loewe ? "Ein Löwe hat dich gefangen!" : "Autsch, ein Monster!";
   meldung.textContent = drache ? `Getroffen! −${trefferWeg} Münzen 💥`
     : klotz ? `Der Mathe-Klotz hat dich getroffen! −${trefferWeg} Münzen 💥`
+    : riese ? "Der Riesendrache lässt dich nur vorbei, wenn du das rechnest!"
+    : lava ? "Du bist in den Vulkan gefallen! Rechne, dann darfst du nochmal 🌋"
     : monster ? (trefferWeg ? `${wer} −${trefferWeg} ${trefferWeg === 1 ? "Münze" : "Münzen"}` : `${loewe ? "Ein Löwe" : "Ein Monster"}! Deine Rüstung schützt dich 🛡️`) : "";
   const box = document.getElementById("antworten");
   box.innerHTML = "";
@@ -565,10 +640,17 @@ function aufgabeZeigen(drache = false, a = aufgabeMachen(), trefferWeg = 0, mons
     knopf.addEventListener("click", () => {
       if (beantwortet) return;
       beantwortet = true;
-      if (zahl === a.loesung && drache) {
+      if (fertig) fertig(zahl === a.loesung);
+      if (zahl === a.loesung && riese) {
+        knopf.classList.add("richtig");
+        meldung.textContent = "Richtig! Der Riesendrache fliegt weg 🐉";
+      } else if (riese) {
+        knopf.classList.add("falsch");
+        meldung.textContent = `Fast! Richtig ist ${a.loesung}. Nochmal!`;
+      } else if (zahl === a.loesung && drache) {
         knopf.classList.add("richtig");
         meldung.textContent = "Richtig! Der Drache fliegt weg 🐉";
-      } else if (zahl === a.loesung && monster) {
+      } else if (zahl === a.loesung && (monster || lava)) {
         knopf.classList.add("richtig");
         meldung.textContent = "Richtig! Weiter geht's 👍";
       } else if (zahl === a.loesung) {
@@ -595,19 +677,36 @@ function aufgabeZeigen(drache = false, a = aufgabeMachen(), trefferWeg = 0, mons
   aufgabeSchicht.classList.remove("versteckt");
 }
 
+// ---------- Belohnung nach der Vulkan-Brücke: hoch springen, fliegen oder Löwe werden ----------
+const kraftSchicht = document.getElementById("kraftWahl");
+function kraftWahlZeigen() {
+  kraftSchicht.classList.remove("versteckt");
+}
+document.querySelectorAll("[data-kraft]").forEach((knopf) => {
+  knopf.addEventListener("click", () => {
+    if (!spiel || spiel.kraft) return;
+    spiel.kraft = knopf.dataset.kraft;
+    kraftSchicht.classList.add("versteckt");
+    const text = { springen: "Jetzt springst du super hoch! 🦘", fliegen: "Jetzt kannst du fliegen! 🚀", tier: "Du bist ein Löwe! Roaar! 🦁" }[spiel.kraft];
+    spiel.texte.push({ text: "+0 " + text, x: spiel.x + 200, y: BODEN - 200, zeit: 2.5 });
+    spiel.pause = false;
+  });
+});
+
 // ---------- Spiel-Logik ----------
 const MANN_X = 160;       // wo das Männchen auf dem Bildschirm steht
 function aktualisieren(dt) {
   pauseKnopf.classList.toggle("versteckt", !spiel || spiel.fertig);
   ladenKnopf.classList.toggle("versteckt", !spiel || spiel.fertig);
-  schwertKnopf.classList.toggle("versteckt", !spiel || !spiel.schwert || spiel.fertig || imLaden);
+  schwertKnopf.classList.toggle("versteckt", !spiel || !spiel.schwert || spiel.fertig || imLaden || spiel.kraft === "tier");
   if (!spiel || spiel.pause || spiel.angehalten || spiel.fertig) return;
   const s = spiel;
   // wer in den Abgrund fällt, läuft nicht mehr weiter; rueck = wird gerade vom Endboss zurückgeschubst
-  if (!s.faellt) s.x += (s.L.tempo - (s.rueck || 0)) * dt;
+  s.level.zeit += dt;
+  if (!s.faellt) s.x += (s.L.tempo * (s.kraft === "tier" ? 1.25 : 1) - (s.rueck || 0)) * dt;
   if (s.rueck > 0) s.rueck = Math.max(0, s.rueck - 1500 * dt);
   const boden = bodenBei(s.level, s.x);
-  if (s.L.fliegen) {
+  if (fliegtGerade(s)) {
     // Raketen-Rucksack: drücken = hoch, loslassen = langsam runter
     const E = EINSTELLUNGEN;
     s.vy += (s.halten ? -E.raketenKraft * (figur().sprung || 1) + E.flugSchwerkraft : E.flugSchwerkraft) * dt;
@@ -630,7 +729,21 @@ function aktualisieren(dt) {
       s.faellt = true;
       s.amBoden = false;
     }
-    if (s.faellt) {
+    // Brücke über den Vulkan: ist das Brett unter dir weg, fällst du in die Lava
+    if (s.y >= boden && !s.faellt && !brueckeTraegt(s.level, s.x)) {
+      s.faellt = true;
+      s.inLava = true;
+      s.amBoden = false;
+    }
+    if (s.faellt && s.inLava) {
+      if (s.y > BODEN + 110) {
+        // In den Vulkan gefallen: Rechenaufgabe, dann geht es vor der Brücke nochmal los
+        Object.assign(s, { x: s.level.lava.x - 160, y: BODEN, vy: 0, faellt: false, inLava: false, amBoden: true, autschZeit: 1 });
+        effekt("drache", s.x + 160, BODEN);
+        aufgabeZeigen(false, aufgabeMachen(), 0, "lava");
+        return;
+      }
+    } else if (s.faellt) {
       if (s.y > BODEN + 170) {
         // Reingefallen: das Level fängt nochmal von vorn an, mit 0 Münzen
         neuesSpiel(s.levelNr, 0, s.schwert, s.ruestung);
@@ -655,9 +768,9 @@ function aktualisieren(dt) {
       s.texte.push({ text: "+" + plus, x: m.x, y: m.y, zeit: 0.7 });
     }
   }
-  const autsch = (anzahl = EINSTELLUNGEN.autschMuenzen, wort = "Autsch!") => {
+  const autsch = (anzahl = EINSTELLUNGEN.autschMuenzen, wort = "Autsch!", trotzRuestung = false) => {
     s.autschZeit = 1;
-    if (s.ruestung) { s.texte.push({ text: "+0 Pling! 🛡️", x: s.x, y: oben - 10, zeit: 1 }); return; }
+    if (s.ruestung && !trotzRuestung) { s.texte.push({ text: "+0 Pling! 🛡️", x: s.x, y: oben - 10, zeit: 1 }); return; }
     const weg = Math.min(s.muenzen, anzahl);
     s.muenzen -= weg;
     s.texte.push({ text: weg ? `${wort} −${weg}` : wort, x: s.x, y: oben - 10, zeit: 1 });
@@ -665,6 +778,15 @@ function aktualisieren(dt) {
   for (const k of s.level.kisten) {
     const r = k.rand || 0;
     if (s.autschZeit <= 0 && rechts > k.x + r && links < k.x + k.b - r && s.y > BODEN - k.h + 4) {
+      if (k.fressblume) {
+        // Fleischfressende Blume: draufgetreten = gefressen. Das Level fängt nochmal von vorn an (auch mit Rüstung)
+        k.schnapp = 1;
+        neuesSpiel(s.levelNr, 0, s.schwert, s.ruestung);
+        spiel.texte.push({ text: "Gefressen! Nochmal von vorn", x: spiel.x + 120, y: BODEN - 150, zeit: 2.5 });
+        effekt("level", 0, 0);
+        return;
+      }
+      if (k.steinklotz) { autsch(EINSTELLUNGEN.steinklotzMuenzen, "Bumm!", true); continue; }
       autsch(k.schneemann ? EINSTELLUNGEN.schneemannMuenzen : k.hotdog ? EINSTELLUNGEN.hotdogMuenzen : EINSTELLUNGEN.autschMuenzen);
     }
   }
@@ -717,12 +839,21 @@ function aktualisieren(dt) {
     if (m.flug) { m.zeit += dt; m.y = m.basisY + Math.sin(m.zeit * 2.5) * 25; } // flattert auf und ab
     const fuss = m.flug ? m.y : BODEN;
     const kopf = fuss - m.h;
+    const besiegtMuenzen = m.zombie ? EINSTELLUNGEN.zombieMuenzen : EINSTELLUNGEN.monsterMuenzen;
+    // Als Löwe rennst du Monster und Zombies einfach um
+    if (s.kraft === "tier" && m.x - m.b / 2 < rechts + 10 && m.x + m.b / 2 > links && s.y > kopf && oben < fuss) {
+      m.lebt = false;
+      effekt("monster", m.x, kopf);
+      s.muenzen += besiegtMuenzen;
+      s.texte.push({ text: `+${besiegtMuenzen} Roaar!`, x: m.x, y: kopf - 20, zeit: 1 });
+      continue;
+    }
     // Schwert: Monster direkt vor dir wird umgehauen
     if (s.hauZeit > 0 && m.x - m.b / 2 < rechts + 55 && m.x + m.b / 2 > links && s.y > kopf - 40 && oben < fuss + 30) {
       m.lebt = false;
       effekt("monster", m.x, kopf);
-      s.muenzen += EINSTELLUNGEN.monsterMuenzen;
-      s.texte.push({ text: `+${EINSTELLUNGEN.monsterMuenzen} Zack!`, x: m.x, y: kopf - 20, zeit: 1 });
+      s.muenzen += besiegtMuenzen;
+      s.texte.push({ text: `+${besiegtMuenzen} Zack!`, x: m.x, y: kopf - 20, zeit: 1 });
       continue;
     }
     if (rechts <= m.x - m.b / 2 || links >= m.x + m.b / 2 || s.y <= kopf || oben >= fuss) continue;
@@ -732,8 +863,8 @@ function aktualisieren(dt) {
       s.vy = -450;            // kleiner Hüpfer nach dem Draufspringen
       s.amBoden = false;
       s.halten = false;
-      s.muenzen += EINSTELLUNGEN.monsterMuenzen;
-      s.texte.push({ text: `+${EINSTELLUNGEN.monsterMuenzen}`, x: m.x, y: kopf - 20, zeit: 1 });
+      s.muenzen += besiegtMuenzen;
+      s.texte.push({ text: `+${besiegtMuenzen}`, x: m.x, y: kopf - 20, zeit: 1 });
     } else if (s.autschZeit <= 0) {
       const vorher = s.muenzen;
       if (m.loewe) autsch(EINSTELLUNGEN.loewenMuenzen, "Gefangen!");
@@ -760,7 +891,7 @@ function aktualisieren(dt) {
       if (d.zeit > 1.3) {
         d.zustand = "schiesst";
         const a = aufgabeMachen();
-        d.kugel = { aufgabe: a, ax: d.sx - 45, ay: d.sy + 10, t: 0, zielY: s.L.fliegen ? s.y - 35 : BODEN - 35 };
+        d.kugel = { aufgabe: a, ax: d.sx - 45, ay: d.sy + 10, t: 0, zielY: fliegtGerade(s) ? s.y - 35 : BODEN - 35 };
         d.kugel.x = d.kugel.ax; d.kugel.y = d.kugel.ay;
       }
     } else if (d.zustand === "schiesst") {
@@ -797,7 +928,7 @@ function aktualisieren(dt) {
       k.x = k.zx + (d.sx - k.zx) * Math.min(1, k.t);
       k.y = k.zy + (d.sy - k.zy) * Math.min(1, k.t);
       if (k.t >= 1) {
-        d.zustand = "besiegt"; d.fall = 0;
+        d.zustand = "besiegt"; d.fall = 0; d.besiegt = true;
         effekt("drache", s.x - MANN_X + d.sx, d.sy);
         const plus = EINSTELLUNGEN.drachenBesiegtMuenzen * (figur().drachen || 1);
         s.muenzen += plus;
@@ -814,6 +945,28 @@ function aktualisieren(dt) {
       if (d.sx > W + 120) d.zustand = "weg";
     }
   }
+  // Riesendrache (Level 10): lässt dich nur vorbei, wenn du alle Drachen besiegt hast – sonst große Rechenaufgabe
+  const R = s.level.riese;
+  if (R && R.zustand === "fliegt") R.fliegt += dt;
+  else if (R && s.x > R.x - 170) {
+    s.x = R.x - 170;
+    const besiegt = s.level.drachen.filter((d) => d.besiegt).length, alle = s.level.drachen.length;
+    if (besiegt === alle) {
+      R.zustand = "fliegt";
+      s.texte.push({ text: "+0 Alle Drachen besiegt! Er fliegt weg 🐉", x: s.x + 60, y: BODEN - 200, zeit: 2.5 });
+    } else {
+      aufgabeZeigen(false, aufgabeGross(), 0, "riese", (richtig) => { if (richtig) R.zustand = "fliegt"; });
+      return;
+    }
+  }
+  // Über die Brücke geschafft: jetzt darfst du dir etwas aussuchen
+  if (s.level.wahlX && !s.kraftGewaehlt && s.x > s.level.wahlX) {
+    s.kraftGewaehlt = true;
+    s.pause = true;
+    kraftWahlZeigen();
+    return;
+  }
+
   // Endboss oben auf dem Vulkan: wirft Mathe-Klötze und lässt dich nicht vorbei.
   // Nur mit 50 Schwerthieben ist er besiegt.
   const B = s.level.boss;
