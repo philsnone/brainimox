@@ -59,6 +59,7 @@ p { margin: 1vmin; }
 .meldung { min-height: 7vmin; font-size: 6vmin; font-weight: 700; text-shadow: 0 0.4vmin 0 var(--blau-nacht); }
 
 .knoepfe { display: flex; gap: 4vmin; margin: 3vmin 0; flex-wrap: wrap; justify-content: center; }
+.knoepfe.versteckt { display: none; }
 button.gross {
   font: inherit;
   font-size: 8vmin;

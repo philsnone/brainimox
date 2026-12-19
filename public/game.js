@@ -389,7 +389,7 @@ function springen() {
   if (!spiel || spiel.pause || spiel.angehalten || spiel.fertig) return;
   if (fliegtGerade(spiel)) { spiel.halten = true; return; } // Rakete an
   if (spiel.amBoden) {
-    spiel.vy = -EINSTELLUNGEN.sprungKraft * (figur().sprung || 1) * (spiel.kraft === "springen" ? EINSTELLUNGEN.hochSprung : 1);
+    spiel.vy = -EINSTELLUNGEN.sprungKraft * (figur().sprung || 1) * (spiel.kraft === "springen" || spiel.tier === "tiger" ? EINSTELLUNGEN.hochSprung : 1);
     spiel.amBoden = false;
     spiel.halten = true;
     spiel.haltZeit = 0;
@@ -403,7 +403,7 @@ function springen() {
 }
 // Fliegen mit dem Raketen-Rucksack: im Luft-Level oder wenn man es sich am Ende von Level 10 aussucht
 function fliegtGerade(s) {
-  return s.L.fliegen || s.kraft === "fliegen";
+  return s.L.fliegen || s.kraft === "fliegen" || s.tier === "biene";
 }
 // Solange man gedrückt hält, zieht die Schwerkraft schwächer und der Junge fliegt höher.
 // So gilt: kurz drücken = kleiner Sprung, lange drücken = großer Sprung.
@@ -677,19 +677,44 @@ function aufgabeZeigen(drache = false, a = aufgabeMachen(), trefferWeg = 0, mons
   aufgabeSchicht.classList.remove("versteckt");
 }
 
-// ---------- Belohnung nach der Vulkan-Brücke: hoch springen, fliegen oder Löwe werden ----------
+// ---------- Belohnung nach der Vulkan-Brücke: hoch springen, fliegen oder ein Tier werden ----------
+// Jedes Tier kann etwas: tempo = so viel schneller, alle rennen (oder stechen) Zombies einfach um
+const TIERE = {
+  loewe: { name: "ein Löwe", ruf: "Roaar!", emoji: "🦁", tempo: 1.25, kann: "Du rennst Zombies um" },
+  gepard: { name: "ein Gepard", ruf: "Zack!", emoji: "🐆", tempo: 1.6, kann: "Du bist super schnell" },
+  tiger: { name: "ein Tiger", ruf: "Grrr!", emoji: "🐅", tempo: 1.2, kann: "Du springst super hoch" },
+  biene: { name: "eine Biene", ruf: "Bzzz!", emoji: "🐝", tempo: 1, kann: "Du kannst fliegen und stechen" },
+};
 const kraftSchicht = document.getElementById("kraftWahl");
 function kraftWahlZeigen() {
+  document.getElementById("kraftKnoepfe").classList.remove("versteckt");
+  document.getElementById("tierKnoepfe").classList.add("versteckt");
   kraftSchicht.classList.remove("versteckt");
+}
+function kraftNehmen(kraft, tier, text) {
+  if (!spiel || spiel.kraft) return;
+  spiel.kraft = kraft;
+  if (tier) spiel.tier = tier;
+  kraftSchicht.classList.add("versteckt");
+  spiel.texte.push({ text: "+0 " + text, x: spiel.x + 200, y: BODEN - 200, zeit: 2.5 });
+  spiel.pause = false;
 }
 document.querySelectorAll("[data-kraft]").forEach((knopf) => {
   knopf.addEventListener("click", () => {
-    if (!spiel || spiel.kraft) return;
-    spiel.kraft = knopf.dataset.kraft;
-    kraftSchicht.classList.add("versteckt");
-    const text = { springen: "Jetzt springst du super hoch! 🦘", fliegen: "Jetzt kannst du fliegen! 🚀", tier: "Du bist ein Löwe! Roaar! 🦁" }[spiel.kraft];
-    spiel.texte.push({ text: "+0 " + text, x: spiel.x + 200, y: BODEN - 200, zeit: 2.5 });
-    spiel.pause = false;
+    const kraft = knopf.dataset.kraft;
+    if (kraft === "tier") {
+      // erst noch aussuchen, welches Tier
+      document.getElementById("kraftKnoepfe").classList.add("versteckt");
+      document.getElementById("tierKnoepfe").classList.remove("versteckt");
+      return;
+    }
+    kraftNehmen(kraft, null, { springen: "Jetzt springst du super hoch! 🦘", fliegen: "Jetzt kannst du fliegen! 🚀" }[kraft]);
+  });
+});
+document.querySelectorAll("[data-tier]").forEach((knopf) => {
+  knopf.addEventListener("click", () => {
+    const T = TIERE[knopf.dataset.tier];
+    kraftNehmen("tier", knopf.dataset.tier, `Du bist ${T.name}! ${T.ruf} ${T.emoji}`);
   });
 });
 
@@ -703,7 +728,7 @@ function aktualisieren(dt) {
   const s = spiel;
   // wer in den Abgrund fällt, läuft nicht mehr weiter; rueck = wird gerade vom Endboss zurückgeschubst
   s.level.zeit += dt;
-  if (!s.faellt) s.x += (s.L.tempo * (s.kraft === "tier" ? 1.25 : 1) - (s.rueck || 0)) * dt;
+  if (!s.faellt) s.x += (s.L.tempo * (s.tier ? TIERE[s.tier].tempo : 1) - (s.rueck || 0)) * dt;
   if (s.rueck > 0) s.rueck = Math.max(0, s.rueck - 1500 * dt);
   const boden = bodenBei(s.level, s.x);
   if (fliegtGerade(s)) {
@@ -845,7 +870,7 @@ function aktualisieren(dt) {
       m.lebt = false;
       effekt("monster", m.x, kopf);
       s.muenzen += besiegtMuenzen;
-      s.texte.push({ text: `+${besiegtMuenzen} Roaar!`, x: m.x, y: kopf - 20, zeit: 1 });
+      s.texte.push({ text: `+${besiegtMuenzen} ${TIERE[s.tier].ruf}`, x: m.x, y: kopf - 20, zeit: 1 });
       continue;
     }
     // Schwert: Monster direkt vor dir wird umgehauen
