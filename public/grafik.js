@@ -983,8 +983,14 @@ function zeichneGrosseBlume(n) {
 }
 
 // Löwe (Füße unten Mitte bei 0,0), schaut nach links zum Spieler. lauf = Beinschwung (-1 bis 1)
-function zeichneLoewe(lauf, lebt) {
-  const fell = "#e9a83c", fellDunkel = "#c7852a", maehne = "#a0521b";
+// art: "loewe", "tiger" (orange mit schwarzen Streifen) oder "gepard" (gelb mit schwarzen Punkten)
+const KATZEN = {
+  loewe: { fell: "#e9a83c", fellDunkel: "#c7852a", maehne: "#a0521b", gesicht: "#f7cf7a" },
+  tiger: { fell: "#f08a24", fellDunkel: "#c86a14", maehne: "#1c1c1c", gesicht: "#ffb45e" },
+  gepard: { fell: "#f2c55c", fellDunkel: "#d6a33e", maehne: "#2a2a2a", gesicht: "#f8dc8e" },
+};
+function zeichneLoewe(lauf, lebt, art = "loewe") {
+  const { fell, fellDunkel, maehne, gesicht } = KATZEN[art];
   // Schwanz mit Quaste
   ctx.strokeStyle = fellDunkel; ctx.lineWidth = 4; ctx.lineCap = "round";
   ctx.beginPath(); ctx.moveTo(24, -28); ctx.quadraticCurveTo(38, -30 - lauf * 4, 36, -44); ctx.stroke();
@@ -999,20 +1005,44 @@ function zeichneLoewe(lauf, lebt) {
   // Körper
   ctx.fillStyle = verlauf(-38, -10, [mischen(fell, 0.2), fell, fellDunkel]);
   ctx.beginPath(); ctx.ellipse(4, -25, 24, 13, 0, 0, Math.PI * 2); ctx.fill();
-  bein(-8, lauf, fell); bein(22, -lauf, fell);
-  // Mähne (zackiger Kreis)
-  ctx.fillStyle = maehne;
-  ctx.beginPath();
-  for (let i = 0; i <= 16; i++) {
-    const w = (i / 16) * Math.PI * 2, r = i % 2 ? 13 : 18;
-    ctx.lineTo(-18 + Math.cos(w) * r, -34 + Math.sin(w) * r);
+  if (art !== "loewe") {
+    // Fell-Muster: Streifen (Tiger) oder Punkte (Gepard)
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(4, -25, 24, 13, 0, 0, Math.PI * 2); ctx.clip();
+    ctx.fillStyle = maehne; ctx.strokeStyle = maehne; ctx.lineWidth = 3; ctx.lineCap = "round";
+    if (art === "tiger") {
+      for (const x of [-12, -4, 4, 12, 20]) { ctx.beginPath(); ctx.moveTo(x, -39); ctx.quadraticCurveTo(x + 4, -30, x, -22); ctx.stroke(); }
+    } else {
+      for (const [x, y] of [[-12, -30], [-4, -34], [4, -28], [12, -33], [20, -27], [-8, -22], [8, -20], [16, -21], [0, -24]]) {
+        ctx.beginPath(); ctx.arc(x, y, 1.8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    ctx.restore();
   }
-  ctx.fill();
+  bein(-8, lauf, fell); bein(22, -lauf, fell);
+  if (art === "loewe") {
+    // Mähne (zackiger Kreis)
+    ctx.fillStyle = maehne;
+    ctx.beginPath();
+    for (let i = 0; i <= 16; i++) {
+      const w = (i / 16) * Math.PI * 2, r = i % 2 ? 13 : 18;
+      ctx.lineTo(-18 + Math.cos(w) * r, -34 + Math.sin(w) * r);
+    }
+    ctx.fill();
+  }
   // Ohren und Gesicht
   ctx.fillStyle = fell;
   ctx.beginPath(); ctx.arc(-26, -45, 4, 0, Math.PI * 2); ctx.arc(-12, -46, 4, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = verlauf(-44, -22, ["#f7cf7a", fell]);
+  ctx.fillStyle = verlauf(-44, -22, [gesicht, fell]);
   ctx.beginPath(); ctx.arc(-20, -33, 10.5, 0, Math.PI * 2); ctx.fill();
+  if (art === "tiger") {
+    ctx.strokeStyle = maehne; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-21, -43); ctx.lineTo(-20, -39); ctx.moveTo(-12, -36); ctx.lineTo(-15, -34); ctx.moveTo(-11, -31); ctx.lineTo(-14, -30); ctx.stroke();
+  } else if (art === "gepard") {
+    // schwarze Tränen-Streifen unter den Augen
+    ctx.strokeStyle = maehne; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.moveTo(-26, -35); ctx.lineTo(-28, -29); ctx.moveTo(-18, -35); ctx.lineTo(-20, -30); ctx.stroke();
+  }
   // Schnauze
   ctx.fillStyle = "#fbe3b0";
   ctx.beginPath(); ctx.ellipse(-24, -28, 6, 4.5, 0, 0, Math.PI * 2); ctx.fill();
@@ -1037,6 +1067,49 @@ function zeichneLoewe(lauf, lebt) {
 }
 
 // Kleine Palme (links unten bei 0,0): gebogener Stamm, grüne Wedel, Kokosnüsse
+// Biene (Füße unten Mitte bei 0,0, schaut nach links): gelb-schwarz gestreift, Flügel schlagen
+function zeichneBiene(fluegel) {
+  // Flügel hinten
+  ctx.fillStyle = "rgba(220,240,255,0.8)"; ctx.strokeStyle = "rgba(120,160,200,0.9)"; ctx.lineWidth = 1.5;
+  const fl = fluegel ? -0.5 : 0.3;
+  for (const [x, w] of [[4, fl], [12, fl - 0.3]]) {
+    ctx.save(); ctx.translate(x, -34); ctx.rotate(w);
+    ctx.beginPath(); ctx.ellipse(0, -12, 7, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.restore();
+  }
+  // Stachel
+  ctx.fillStyle = "#222";
+  ctx.beginPath(); ctx.moveTo(26, -22); ctx.lineTo(36, -20); ctx.lineTo(26, -17); ctx.fill();
+  // Körper mit Streifen
+  ctx.save();
+  ctx.beginPath(); ctx.ellipse(8, -20, 19, 13, 0, 0, Math.PI * 2); ctx.clip();
+  ctx.fillStyle = verlauf(-33, -7, ["#ffe066", "#f5b800"]); ctx.fillRect(-12, -34, 40, 28);
+  ctx.fillStyle = "#222";
+  for (const x of [2, 12, 22]) ctx.fillRect(x, -34, 5, 28);
+  ctx.restore();
+  // Kopf
+  ctx.fillStyle = "#222";
+  ctx.beginPath(); ctx.arc(-12, -22, 10, 0, Math.PI * 2); ctx.fill();
+  // Fühler
+  ctx.strokeStyle = "#222"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  ctx.beginPath(); ctx.moveTo(-15, -30); ctx.quadraticCurveTo(-20, -40, -24, -40); ctx.moveTo(-9, -31); ctx.quadraticCurveTo(-10, -42, -14, -43); ctx.stroke();
+  ctx.fillStyle = "#222";
+  ctx.beginPath(); ctx.arc(-24, -40, 2, 0, Math.PI * 2); ctx.arc(-14, -43, 2, 0, Math.PI * 2); ctx.fill();
+  // Augen
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(-16, -24, 3.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#222";
+  ctx.beginPath(); ctx.arc(-17, -24, 1.6, 0, Math.PI * 2); ctx.fill();
+  // Beinchen
+  ctx.strokeStyle = "#222"; ctx.lineWidth = 2;
+  ctx.beginPath(); for (const x of [0, 8, 16]) { ctx.moveTo(x, -9); ctx.lineTo(x - 3, -2); } ctx.stroke();
+  // Flügel vorne
+  ctx.fillStyle = "rgba(235,248,255,0.85)"; ctx.strokeStyle = "rgba(120,160,200,0.9)"; ctx.lineWidth = 1.5;
+  ctx.save(); ctx.translate(8, -32); ctx.rotate(fl + 0.2);
+  ctx.beginPath(); ctx.ellipse(0, -13, 8, 14, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
 function zeichnePalme() {
   // Stamm aus Ringen
   for (let i = 0; i < 6; i++) {
@@ -1511,6 +1584,17 @@ function zombieBilderMalen(szene) {
   textur(szene, "lavaLoch", B.bretter * B.breit + 20, 250, 10, 6, () => zeichneLavaLoch(B.bretter * B.breit), 1.5);
   textur(szene, "brett", B.breit, 16, 0, 0, () => zeichneBrett(B.breit));
 }
+// Tiere zum Verwandeln (Level 10): Gepard, Tiger und Biene – erst malen, wenn man eins aussucht
+function tierBilderMalen(szene, tier) {
+  if (tier === "loewe" || szene.textures.exists(tier + "0")) return;
+  if (tier === "biene") {
+    for (let i = 0; i < 2; i++) textur(szene, "biene" + i, 84, 70, 42, 62, () => zeichneBiene(i === 1));
+    return;
+  }
+  for (let i = 0; i < MONSTER_BILDER; i++) {
+    textur(szene, tier + i, 84, 70, 42, 62, () => zeichneLoewe(Math.sin((i / MONSTER_BILDER) * Math.PI * 2), true, tier));
+  }
+}
 
 // Himmel, Berge, Hügel, Gras und Erde gibt es nur für das Level, das gerade dran ist.
 // Die vom vorigen Level werden weggeworfen (sonst wird es auf dem Tablet zu viel Speicher).
@@ -1972,8 +2056,15 @@ function malen(szene) {
   drehen(G.junge.setVisible(!blinkt && !tier));
   G.tier.setVisible(tier && !blinkt);
   if (tier) {
-    const tp = Math.floor((((spiel.x / 10) % (Math.PI * 2)) / (Math.PI * 2)) * MONSTER_BILDER) % MONSTER_BILDER;
-    G.tier.setTexture(spiel.amBoden ? "loewe" + tp : "loewe0").setPosition(jx, spiel.y);
+    const art = spiel.tier || "loewe";
+    tierBilderMalen(szene, art);
+    let key;
+    if (art === "biene") key = "biene" + (Math.floor(t * 20) % 2);   // Flügel schwirren
+    else {
+      const tp = Math.floor((((spiel.x / 10) % (Math.PI * 2)) / (Math.PI * 2)) * MONSTER_BILDER) % MONSTER_BILDER;
+      key = art + (spiel.amBoden ? tp : 0);
+    }
+    G.tier.setTexture(key).setPosition(jx, spiel.y);
   }
   if (spiel.schwert && !jungeSDa) jungeSMalen(szene);      // Schwert-Bilder erst jetzt malen
   const jungeBild = spiel.schwert ? "jungeS" : "junge";   // mit Schwert: Arm hält still
